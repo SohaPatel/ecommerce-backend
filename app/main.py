@@ -1,0 +1,29 @@
+from fastapi import FastAPI
+
+from app.db.mongodb import db
+from app.routes.auth import router as auth_router
+from app.routes.users import router as users_router
+from app.routes.products import router as products_router
+
+app = FastAPI(
+    title="E-Commerce Backend API"
+)
+
+app.include_router(auth_router)
+app.include_router(products_router)
+app.include_router(users_router)
+
+
+@app.get("/")
+def root():
+    return {
+        "message": "API is running"
+    }
+
+
+@app.get("/health/db")
+def database_health():
+    db.command("ping")
+    return {
+        "status": "MongoDB connected"
+    }
