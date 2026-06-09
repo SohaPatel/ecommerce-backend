@@ -1,7 +1,7 @@
 from typing import List, Literal
 
 from pydantic import BaseModel, Field
-
+from datetime import datetime
 
 class OrderItem(BaseModel):
     product_id: str
@@ -24,5 +24,13 @@ class OrderResponse(BaseModel):
         "delivered",
         "cancelled"
     ]
-    createdAt: str
-    updatedAt: str
+    createdAt: datetime
+    updatedAt: datetime
+
+class OrderStatusUpdate(BaseModel):
+    status: Literal[
+        "pending",
+        "shipped",
+        "delivered",
+        "cancelled"
+    ]
