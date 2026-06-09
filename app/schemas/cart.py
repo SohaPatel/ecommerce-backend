@@ -11,3 +11,6 @@ class CartResponse(BaseModel):
     user_id: str
     product_id: str
     quantity: int
+
+class CartUpdate(BaseModel):
+    quantity: int = Field(..., gt=0)
