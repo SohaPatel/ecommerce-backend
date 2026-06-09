@@ -1,12 +1,14 @@
+from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class ComplaintCreate(BaseModel):
     order_id: str
     product_id: str
-    issue: str = Field(..., min_length=10)
+    issue: str
+    image_url: str | None = None
 
 
 class ComplaintResponse(BaseModel):
@@ -15,5 +17,10 @@ class ComplaintResponse(BaseModel):
     order_id: str
     product_id: str
     issue: str
-    image_url: str | None = None
-    status: Literal["open", "rejected"]
+    image_url: str | None
+    status: Literal[
+        "open",
+        "rejected"
+    ]
+    createdAt: datetime
+    updatedAt: datetime

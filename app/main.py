@@ -10,10 +10,14 @@ from app.routes.cart import (
 from app.routes.orders import (
     router as orders_router
 )
+from app.routes.complaints import (
+    router as complaints_router
+)
 
 app = FastAPI(
     title="E-Commerce Backend API"
 )
+app.include_router(complaints_router)
 
 app.include_router(auth_router)
 app.include_router(products_router)
