@@ -8,3 +8,7 @@ __pycache__/
 .vscode/
 
 .DS_Store
+
+credentials.json
+token.json
+service-account.json

@@ -16,6 +16,11 @@ from app.utils.objectid import (
 
 from datetime import datetime, UTC
 
+from app.services.file_upload_service import (
+    upload_pdf_file
+)
+import requests
+
 def create_product(
     product: ProductCreate,
     current_user: dict
@@ -24,6 +29,7 @@ def create_product(
         **product.model_dump(),
         "seller_id": current_user["_id"],
         "rating": 0,
+        "pdf_url": None,
         **get_timestamps()
     }
 
@@ -214,5 +220,161 @@ def delete_product(
     return {
         "message": "Product deleted successfully"
     }
+def upload_product_pdf(
+    product_id: str,
+    file_bytes: bytes,
+    filename: str,
+    current_user: dict
+):
+    if not is_valid_object_id(product_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid product id"
+        )
 
-    
+    product = products_collection.find_one(
+        {
+            "_id": ObjectId(product_id)
+        }
+    )
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    is_owner = (
+        str(product["seller_id"])
+        == str(current_user["_id"])
+    )
+
+    is_admin = (
+        current_user["role"]
+        == "admin"
+    )
+
+    if not (is_owner or is_admin):
+        raise HTTPException(
+            status_code=403,
+            detail="Permission denied"
+        )
+
+    file_url = upload_pdf_file(
+        file_bytes=file_bytes,
+        filename=filename
+    )
+
+    products_collection.update_one(
+        {
+            "_id": ObjectId(product_id)
+        },
+        {
+            "$set": {
+                "pdf_url": file_url,
+                "updatedAt": datetime.now(
+                    UTC
+                )
+            }
+        }
+    )
+
+    return {
+        "pdf_url": file_url
+    }
+
+def get_product_pdf(
+    product_id: str
+):
+    if not is_valid_object_id(product_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid product id"
+        )
+
+    product = products_collection.find_one(
+        {
+            "_id": ObjectId(product_id)
+        }
+    )
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    pdf_url = product.get(
+        "pdf_url"
+    )
+
+    if not pdf_url:
+        raise HTTPException(
+            status_code=404,
+            detail="PDF not found"
+        )
+
+    return {
+        "pdf_url": pdf_url
+    }
+
+def preload_products():
+    response = requests.get(
+        "https://dummyjson.com/products"
+    )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to fetch products"
+        )
+
+    products = response.json()["products"]
+
+    inserted_count = 0
+
+    for item in products:
+        existing_product = products_collection.find_one(
+            {
+                "title": item["title"]
+            }
+        )
+
+        if existing_product:
+            continue
+
+        product_data = {
+            "title": item["title"],
+            "description": item["description"],
+            "category": item["category"],
+            "price": float(item["price"]),
+            "rating": float(item["rating"]),
+            "brand": item.get(
+                "brand",
+                "Unknown"
+            ),
+            "images": item.get(
+                "images",
+                []
+            ),
+            "seller_id": None,
+            "quantity": int(
+                item.get(
+                    "stock",
+                    0
+                )
+            ),
+            "pdf_url": None,
+            **get_timestamps()
+        }
+
+        products_collection.insert_one(
+            product_data
+        )
+
+        inserted_count += 1
+
+    return {
+        "message": "Products preloaded successfully",
+        "inserted_count": inserted_count
+    }

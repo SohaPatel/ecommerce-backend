@@ -34,5 +34,6 @@ class ProductResponse(BaseModel):
     images: List[str]
     seller_id: str
     quantity: int
+    pdf_url: str | None = None
     createdAt: datetime
     updatedAt: datetime
